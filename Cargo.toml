@@ -1,0 +1,102 @@
+[package]
+name = "snapy"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+description = "Screenshot tool with a pleasant annotation editor"
+
+[dependencies]
+gpui = "=0.2.2"
+raw-window-handle = "0.6"
+emath = { version = "0.35", features = ["serde"] }
+async-channel = "2"
+unicode-segmentation = "1"
+tiny-skia = "0.12"
+ab_glyph = "0.2"
+tray-icon = "0.26"
+global-hotkey = "0.9"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+rfd = "0.17"
+arboard = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+ureq = { version = "3", features = ["win-system-proxy"] }
+regex = "1"
+snapy-macros = { path = "macros" }
+rqrr = { version = "0.11.0", default-features = false }
+gif = "0.14.2"
+
+[dependencies.windows]
+version = "0.62"
+features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Security_Cryptography",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Performance",
+    "Win32_System_Variant",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_Storage_Xps",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Day-to-day builds: no LTO and incremental, so a code edit rebuilds in
+# ~13 s (thin LTO took ~57 s every time). Downloads use `dist`.
+[profile.release]
+lto = false
+codegen-units = 16
+incremental = true
+
+# Release downloads: whole-program LTO makes the exe 15 MB instead of 20,
+# but a build takes ~7 min, so day-to-day builds use `release`.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+
+# gpui 0.2.2 with snapy's fixes (closed windows leaked; GPU memory trim),
+# see vendor/gpui/SNAPY.md.
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+

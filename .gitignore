@@ -1,0 +1,10 @@
+/target
+/dist
+# codex
+codex-*.md
+AGENTS.md
+.codex/
+.ai-review/
+
+# Agent worktrees
+.claude/worktrees/

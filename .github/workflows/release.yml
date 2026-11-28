@@ -1,0 +1,37 @@
+name: Release
+# Push a tag like v0.1.0: builds the portable exe and the installer and
+# publishes both as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install supported Rust
+        run: rustup toolchain install 1.95.0 --profile minimal && rustup default 1.95.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Shared with the checks: a tag run restores what main saved.
+          shared-key: windows
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
+        run: cargo +1.95.0 build --locked --profile dist
+      - name: Install Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Package
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\dist\snapy.exe "dist\snapy-$version-portable.exe"
+          Copy-Item target\dist\snapy-cli.exe "dist\snapy-cli-$version.exe"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\snapy.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" (Get-ChildItem dist\*.exe).FullName --title "snapy ${{ github.ref_name }}" --generate-notes
